@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulário de Ponto</title>
+    <!-- Inclui a biblioteca Tailwind CSS para estilização rápida e responsiva -->
+    <script src="tailwind.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Estilos para o canvas da assinatura */
+        #signatureCanvas {
+            border: 2px solid #e5e7eb;
+            background-color: white;
+            cursor: crosshair;
+            touch-action: none; /* Desabilita o gesto de rolagem para o canvas */
+        }
+        .signature-container {
+            border-radius: 0.5rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+    <!-- Inclui a biblioteca jsPDF para gerar o PDF -->
+    <script src="jspdf.js"></script>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+<div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-2xl">
+    <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Formulário de Ponto de Obra</h1>
+
+    <form id="timeSheetForm" class="space-y-6">
+        <!-- Campo Nome da Empresa -->
+        <div>
+            <label for="companyName" class="block text-sm font-medium text-gray-700">Nome da Empresa</label>
+            <input type="text" id="companyName" name="companyName" required
+                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+        </div>
+
+        <!-- Campo Nome da Unidade da Obra -->
+        <div>
+            <label for="siteName" class="block text-sm font-medium text-gray-700">Nome da Unidade da Obra</label>
+            <input type="text" id="siteName" name="siteName" required
+                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+        </div>
+
+        <!-- Campo Data -->
+        <div>
+            <label for="date" class="block text-sm font-medium text-gray-700">Data</label>
+            <input type="date" id="date" name="date" required
+                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+        </div>
+
+        <!-- Horários de Trabalho -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div>
+                <label for="entryTime" class="block text-sm font-medium text-gray-700">Hora de Entrada</label>
+                <input type="time" id="entryTime" name="entryTime" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+            </div>
+            <!-- Campos para o horário de almoço -->
+            <div>
+                <label for="lunchStartTime" class="block text-sm font-medium text-gray-700">Início do Almoço</label>
+                <input type="time" id="lunchStartTime" name="lunchStartTime"
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label for="lunchEndTime" class="block text-sm font-medium text-gray-700">Fim do Almoço</label>
+                <input type="time" id="lunchEndTime" name="lunchEndTime"
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label for="exitTime" class="block text-sm font-medium text-gray-700">Hora de Saída</label>
+                <input type="time" id="exitTime" name="exitTime" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+            </div>
+        </div>
+
+        <!-- Campos de Nome -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <label for="technicianName" class="block text-sm font-medium text-gray-700">Técnico Responsável</label>
+                <input type="text" id="technicianName" name="technicianName" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label for="managerName" class="block text-sm font-medium text-gray-700">Nome do Responsável da Obra</label>
+                <input type="text" id="managerName" name="managerName" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:border-indigo-500 focus:ring-indigo-500">
+            </div>
+        </div>
+
+        <!-- Assinatura com campo maior -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700">Assinatura do Responsável</label>
+            <div class="signature-container mt-1">
+                <!-- Canvas com altura maior para facilitar a assinatura -->
+                <canvas id="signatureCanvas" width="500" height="300" class="w-full h-auto"></canvas>
+            </div>
+            <button type="button" id="clearSignatureBtn"
+                    class="mt-2 w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors">
+                Limpar Assinatura
+            </button>
+        </div>
+
+        <!-- Botão de Ação -->
+        <div class="flex flex-col sm:flex-row gap-4">
+            <button type="submit" id="generatePdfBtn"
+                    class="w-full py-3 px-6 border border-transparent rounded-md shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                Gerar PDF e Abrir E-mail
+            </button>
+        </div>
+    </form>
+
+    <!-- Container para mensagens de feedback -->
+    <div id="messageContainer" class="mt-4 p-3 bg-blue-100 border border-blue-400 text-blue-700 rounded-md hidden">
+        <p>Seu PDF foi gerado e baixado. Por favor, anexe o arquivo baixado ao seu e-mail para enviá-lo.</p>
+    </div>
+</div>
+
+<script>
+    // Obtém o contexto da janela para o jsPDF
+    const { jsPDF } = window.jspdf;
+
+    // Elementos do DOM
+    const form = document.getElementById('timeSheetForm');
+    const companyNameInput = document.getElementById('companyName');
+    const siteNameInput = document.getElementById('siteName');
+    const dateInput = document.getElementById('date');
+    const entryTimeInput = document.getElementById('entryTime');
+    const lunchStartTimeInput = document.getElementById('lunchStartTime');
+    const lunchEndTimeInput = document.getElementById('lunchEndTime');
+    const exitTimeInput = document.getElementById('exitTime');
+    const technicianNameInput = document.getElementById('technicianName');
+    const managerNameInput = document.getElementById('managerName');
+    const signatureCanvas = document.getElementById('signatureCanvas');
+    const clearSignatureBtn = document.getElementById('clearSignatureBtn');
+    const messageContainer = document.getElementById('messageContainer');
+
+    // Contexto do canvas para desenho
+    const ctx = signatureCanvas.getContext('2d');
+    let isDrawing = false;
+
+    // Configurações do desenho da assinatura
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#000';
+
+    // Função para converter HH:MM em minutos
+    function timeToMinutes(time) {
+        if (!time) return 0;
+        const [hours, minutes] = time.split(':').map(Number);
+        return hours * 60 + minutes;
+    }
+
+    // Função para formatar minutos em HH:MM
+    function formatMinutes(totalMinutes) {
+        if (totalMinutes < 0) totalMinutes = 0; // Evita tempo negativo
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        return `${hours}h ${minutes}m`;
+    }
+
+    // Redimensiona o canvas para se ajustar ao contêiner em telas maiores
+    function resizeCanvas() {
+        const containerWidth = signatureCanvas.parentElement.offsetWidth;
+        const aspectRatio = 5/3; // Proporção 5:3 para uma área maior de assinatura (500x300)
+        signatureCanvas.width = containerWidth;
+        signatureCanvas.height = containerWidth / aspectRatio;
+    }
+
+    // Eventos de mouse e toque para desenhar no canvas
+    function startDrawing(e) {
+        isDrawing = true;
+        draw(e);
+    }
+
+    function endDrawing() {
+        isDrawing = false;
+        ctx.beginPath(); // Inicia um novo caminho para evitar "linhas" conectando traços
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+
+        // Posição correta, considerando a rolagem da página
+        const rect = signatureCanvas.getBoundingClientRect();
+        let x, y;
+        if (e.touches) {
+            x = e.touches[0].clientX - rect.left;
+            y = e.touches[0].clientY - rect.top;
+        } else {
+            x = e.clientX - rect.left;
+            y = e.clientY - rect.top;
+        }
+
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+
+    // Adiciona os event listeners
+    signatureCanvas.addEventListener('mousedown', startDrawing);
+    signatureCanvas.addEventListener('mouseup', endDrawing);
+    signatureCanvas.addEventListener('mouseout', endDrawing);
+    signatureCanvas.addEventListener('mousemove', draw);
+
+    signatureCanvas.addEventListener('touchstart', startDrawing);
+    signatureCanvas.addEventListener('touchend', endDrawing);
+    signatureCanvas.addEventListener('touchcancel', endDrawing);
+    signatureCanvas.addEventListener('touchmove', (e) => {
+        e.preventDefault(); // Evita a rolagem da página ao desenhar
+        draw(e);
+    }, { passive: false });
+
+    // Botão para limpar a assinatura
+    clearSignatureBtn.addEventListener('click', () => {
+        ctx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+    });
+
+    // Evento de submissão do formulário
+    form.addEventListener('submit', function(event) {
+        event.preventDefault(); // Impede o envio padrão do formulário
+
+        // Obtém os valores dos campos
+        const companyName = companyNameInput.value;
+        const siteName = siteNameInput.value;
+        const date = dateInput.value;
+        const entryTime = entryTimeInput.value;
+        const lunchStartTime = lunchStartTimeInput.value;
+        const lunchEndTime = lunchEndTimeInput.value;
+        const exitTime = exitTimeInput.value;
+        const technicianName = technicianNameInput.value;
+        const managerName = managerNameInput.value;
+
+        // Corrige o problema do fuso horário criando um objeto de data com 'T00:00:00'
+        const correctedDate = new Date(date + 'T00:00:00');
+
+        // Calcula o tempo total trabalhado em minutos
+        const entryMinutes = timeToMinutes(entryTime);
+        const exitMinutes = timeToMinutes(exitTime);
+        const lunchStartMinutes = timeToMinutes(lunchStartTime);
+        const lunchEndMinutes = timeToMinutes(lunchEndTime);
+
+        const totalWorkMinutes = (exitMinutes - entryMinutes) - (lunchEndMinutes - lunchStartMinutes);
+        const totalWorkTime = formatMinutes(totalWorkMinutes);
+
+        // Obtém os dados da assinatura
+        const signatureDataUrl = signatureCanvas.toDataURL();
+        const isEmptySignature = signatureDataUrl === signatureCanvas.toDataURL('image/png').replace('image/png', 'image/octet-stream');
+        if (isEmptySignature) {
+            // Mensagem de erro em uma div personalizada
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-md';
+            errorDiv.textContent = 'Por favor, faça a sua assinatura antes de gerar o PDF.';
+            form.appendChild(errorDiv);
+            setTimeout(() => form.removeChild(errorDiv), 5000); // Remove a mensagem após 5 segundos
+            return;
+        }
+
+        // Cria um novo documento PDF
+        const doc = new jsPDF();
+
+        // Título
+        doc.setFontSize(22);
+        doc.text('Relatório de Ponto de Obra', 105, 20, null, null, 'center');
+
+        // Adiciona a data de geração do PDF
+        doc.setFontSize(12);
+        doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 105, 30, null, null, 'center');
+
+        // Adiciona as informações do formulário
+        let yOffset = 50;
+        doc.setFontSize(14);
+        doc.text(`Empresa: ${companyName}`, 20, yOffset);
+        doc.text(`Unidade da Obra: ${siteName}`, 20, yOffset + 10);
+        doc.text(`Data: ${correctedDate.toLocaleDateString('pt-BR')}`, 20, yOffset + 20); // Usa a data corrigida
+        doc.text(`Técnico Responsável: ${technicianName}`, 20, yOffset + 30);
+        doc.text(`Responsável da Obra: ${managerName}`, 20, yOffset + 40);
+
+        // Adiciona os horários de trabalho
+        yOffset = 110; // Posição fixa para os horários
+        doc.setFontSize(16);
+        doc.text('Horário de Trabalho', 20, yOffset);
+        doc.setFontSize(14);
+        doc.text(`Entrada: ${entryTime}`, 20, yOffset + 10);
+        doc.text(`Início do Almoço: ${lunchStartTime || 'Não informado'}`, 20, yOffset + 20);
+        doc.text(`Fim do Almoço: ${lunchEndTime || 'Não informado'}`, 20, yOffset + 30);
+        doc.text(`Saída: ${exitTime}`, 20, yOffset + 40);
+
+        // Adiciona o tempo total
+        doc.text(`Tempo Total Trabalhado: ${totalWorkTime}`, 20, yOffset + 50);
+
+        // Adiciona a assinatura
+        yOffset = 180; // Posição fixa para a assinatura para evitar sobreposição
+        doc.setFontSize(16);
+        doc.text('Assinatura do Responsável:', 20, yOffset);
+
+        // Adiciona a imagem da assinatura no PDF, agora com mais espaço
+        const canvasWidth = signatureCanvas.width;
+        const canvasHeight = signatureCanvas.height;
+        const imgWidth = 80;
+        const imgHeight = (canvasHeight / canvasWidth) * imgWidth;
+        doc.addImage(signatureDataUrl, 'PNG', 20, yOffset + 5, imgWidth, imgHeight);
+
+        // Salva o PDF com um nome descritivo usando a data corrigida
+        const pdfFileName = `Ponto_${technicianName}_${correctedDate.toLocaleDateString('pt-BR').replace(/\//g, '-')}.pdf`;
+        doc.save(pdfFileName);
+
+        // Abre o cliente de e-mail com os destinatários pré-preenchidos e data corrigida
+        const emailRecipients = 'asgerenciamentoauditoria@gmail.com,seguranca02@asgerenciamento.com.br,seguranca01@asgerenciamento.com.br,seguranca04@asgerenciamento.com.br,seguranca13@asgerenciamento.com.br';
+        const emailSubject = `Relatório de Ponto - ${technicianName} (${correctedDate.toLocaleDateString('pt-BR')})`;
+        const emailBody = `Olá,\n\nSegue em anexo o relatório de ponto para o dia ${correctedDate.toLocaleDateString('pt-BR')}.\n\nAtenciosamente,\n${technicianName}`;
+
+        const mailtoUrl = `mailto:${emailRecipients}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
+        window.open(mailtoUrl);
+
+        // Mostra a mensagem de feedback
+        messageContainer.classList.remove('hidden');
+    });
+
+    // Chama a função para redimensionar o canvas no carregamento e ao redimensionar a janela
+    window.addEventListener('load', resizeCanvas);
+    window.addEventListener('resize', resizeCanvas);
+</script>
+</body>
+</html>
